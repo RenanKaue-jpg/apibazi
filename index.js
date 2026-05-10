@@ -7,130 +7,291 @@ app.use(express.json());
 // Função pra gerar ID
 const generateId = () => Math.random().toString(36).substring(2, 10);
 
-// "Banco de dados" em memória (já com dados)
-let users = [
+/* =====================================================
+   SIMULAÇÃO DO BANCO DE DADOS (MEMÓRIA)
+   ===================================================== */
+
+// TABELA: modalidades
+let modalidades = [
     {
         id: generateId(),
-        name: "Renan",
-        email: "renan@email.com",
-        role: "aluno",
-        created_at: new Date()
+        nome_jogo: "Futebol",
+        qnt_times: 2
     },
     {
         id: generateId(),
-        name: "Carlos",
-        email: "carlos@email.com",
-        role: "professor",
-        created_at: new Date()
-    },
-    {
-        id: generateId(),
-        name: "Ana",
-        email: "ana@email.com",
-        role: "aluno",
-        created_at: new Date()
+        nome_jogo: "Basquete",
+        qnt_times: 2
     }
 ];
+
+// TABELA: partidas
+let partidas = [
+    {
+        id: generateId(),
+        data: new Date(),
+        id_modalidade: modalidades[0].id,
+        placar: "2x1"
+    },
+    {
+        id: generateId(),
+        data: new Date(),
+        id_modalidade: modalidades[1].id,
+        placar: "89x76"
+    }
+];
+
+// TABELA: vezes
+let vezes = [
+    {
+        id: generateId(),
+        nome: "Time Alpha"
+    },
+    {
+        id: generateId(),
+        nome: "Time Beta"
+    }
+];
+
+// TABELA: casa
+let casa = [
+    {
+        id: generateId(),
+        nome: "Casa Azul",
+        id_time: vezes[0].id
+    },
+    {
+        id: generateId(),
+        nome: "Casa Vermelha",
+        id_time: vezes[1].id
+    }
+];
+
+// TABELA: usuarios
+let usuarios = [
+    {
+        id: generateId(),
+        nome: "Renan",
+        email: "renan@email.com",
+        papel: "admin",
+        criado_em: new Date()
+    },
+    {
+        id: generateId(),
+        nome: "Carlos",
+        email: "carlos@email.com",
+        papel: "jogador",
+        criado_em: new Date()
+    },
+    {
+        id: generateId(),
+        nome: "Ana",
+        email: "ana@email.com",
+        papel: "jogador",
+        criado_em: new Date()
+    }
+];
+
+// TABELA: tempos_partidas
+let tempos_partidas = [
+    {
+        id: generateId(),
+        id_time: vezes[0].id,
+        id_partida: partidas[0].id,
+        vencedor: true
+    },
+    {
+        id: generateId(),
+        id_time: vezes[1].id,
+        id_partida: partidas[0].id,
+        vencedor: false
+    }
+];
+
+/* =====================================================
+   ROTAS
+   ===================================================== */
 
 // ROTA RAIZ
 app.get('/', (req, res) => {
     res.json({
         mensagem: 'Bem-vindo à API E-class',
-        totalUsuarios: users.length
+        totalUsuarios: usuarios.length,
+        totalPartidas: partidas.length,
+        totalTimes: vezes.length
     });
 });
 
-// GET TODOS (com filtro por nome)
-app.get('/users', (req, res) => {
-    const { name } = req.query;
+/* =====================================================
+   USUÁRIOS
+   ===================================================== */
 
-    let resultado = users;
-
-    if (name) {
-        resultado = users.filter(u =>
-            u.name.toLowerCase().includes(name.toLowerCase())
-        );
-    }
-
-    res.json(resultado);
+// GET TODOS USUÁRIOS
+app.get('/usuarios', (req, res) => {
+    res.json(usuarios);
 });
 
-// GET POR ID
-app.get('/users/:id', (req, res) => {
-    const user = users.find(u => u.id === req.params.id);
+// GET USUÁRIO POR ID
+app.get('/usuarios/:id', (req, res) => {
+    const usuario = usuarios.find(u => u.id === req.params.id);
 
-    if (!user) {
-        return res.status(404).json({ erro: 'Usuário não encontrado' });
+    if (!usuario) {
+        return res.status(404).json({
+            erro: 'Usuário não encontrado'
+        });
     }
 
-    res.json(user);
+    res.json(usuario);
 });
 
-// POST (CRIAR)
-app.post('/users', (req, res) => {
-    const { name, email, role } = req.body;
+// POST USUÁRIO
+app.post('/usuarios', (req, res) => {
+    const { nome, email, papel } = req.body;
 
-    if (!name || !email || !role) {
-        return res.status(400).json({ erro: 'Campos obrigatórios faltando' });
+    if (!nome || !email || !papel) {
+        return res.status(400).json({
+            erro: 'Campos obrigatórios faltando'
+        });
     }
 
-    if (!['aluno', 'professor'].includes(role)) {
-        return res.status(400).json({ erro: 'Role inválida' });
-    }
-
-    // Verifica email duplicado
-    if (users.some(u => u.email === email)) {
-        return res.status(400).json({ erro: 'Email já existe' });
-    }
-
-    const novoUser = {
+    const novoUsuario = {
         id: generateId(),
-        name,
+        nome,
         email,
-        role,
-        created_at: new Date()
+        papel,
+        criado_em: new Date()
     };
 
-    users.push(novoUser);
+    usuarios.push(novoUsuario);
 
-    res.status(201).json(novoUser);
+    res.status(201).json(novoUsuario);
 });
 
-// PUT (ATUALIZAR)
-app.put('/users/:id', (req, res) => {
-    const user = users.find(u => u.id === req.params.id);
+/* =====================================================
+   TIMES
+   ===================================================== */
 
-    if (!user) {
-        return res.status(404).json({ erro: 'Usuário não encontrado' });
-    }
-
-    const { name, email, role } = req.body;
-
-    if (role && !['aluno', 'professor'].includes(role)) {
-        return res.status(400).json({ erro: 'Role inválida' });
-    }
-
-    user.name = name ?? user.name;
-    user.email = email ?? user.email;
-    user.role = role ?? user.role;
-
-    res.json(user);
+// GET TODOS TIMES
+app.get('/times', (req, res) => {
+    res.json(vezes);
 });
 
-// DELETE
-app.delete('/users/:id', (req, res) => {
-    const index = users.findIndex(u => u.id === req.params.id);
+// POST TIME
+app.post('/times', (req, res) => {
+    const { nome } = req.body;
 
-    if (index === -1) {
-        return res.status(404).json({ erro: 'Usuário não encontrado' });
+    if (!nome) {
+        return res.status(400).json({
+            erro: 'Nome é obrigatório'
+        });
     }
 
-    users.splice(index, 1);
+    const novoTime = {
+        id: generateId(),
+        nome
+    };
 
-    res.json({ mensagem: 'Usuário removido com sucesso' });
+    vezes.push(novoTime);
+
+    res.status(201).json(novoTime);
 });
 
-// START
+/* =====================================================
+   MODALIDADES
+   ===================================================== */
+
+// GET MODALIDADES
+app.get('/modalidades', (req, res) => {
+    res.json(modalidades);
+});
+
+// POST MODALIDADE
+app.post('/modalidades', (req, res) => {
+    const { nome_jogo, qnt_times } = req.body;
+
+    if (!nome_jogo || !qnt_times) {
+        return res.status(400).json({
+            erro: 'Campos obrigatórios faltando'
+        });
+    }
+
+    const novaModalidade = {
+        id: generateId(),
+        nome_jogo,
+        qnt_times
+    };
+
+    modalidades.push(novaModalidade);
+
+    res.status(201).json(novaModalidade);
+});
+
+/* =====================================================
+   PARTIDAS
+   ===================================================== */
+
+// GET PARTIDAS
+app.get('/partidas', (req, res) => {
+    res.json(partidas);
+});
+
+// POST PARTIDA
+app.post('/partidas', (req, res) => {
+    const { id_modalidade, placar } = req.body;
+
+    if (!id_modalidade || !placar) {
+        return res.status(400).json({
+            erro: 'Campos obrigatórios faltando'
+        });
+    }
+
+    const novaPartida = {
+        id: generateId(),
+        data: new Date(),
+        id_modalidade,
+        placar
+    };
+
+    partidas.push(novaPartida);
+
+    res.status(201).json(novaPartida);
+});
+
+/* =====================================================
+   TEMPOS_PARTIDAS
+   ===================================================== */
+
+// GET RELAÇÕES PARTIDA/TIME
+app.get('/tempos-partidas', (req, res) => {
+    res.json(tempos_partidas);
+});
+
+// POST RELAÇÃO
+app.post('/tempos-partidas', (req, res) => {
+    const { id_time, id_partida, vencedor } = req.body;
+
+    if (!id_time || !id_partida) {
+        return res.status(400).json({
+            erro: 'Campos obrigatórios faltando'
+        });
+    }
+
+    const novoRegistro = {
+        id: generateId(),
+        id_time,
+        id_partida,
+        vencedor: vencedor ?? false
+    };
+
+    tempos_partidas.push(novoRegistro);
+
+    res.status(201).json(novoRegistro);
+});
+
+/* =====================================================
+   START
+   ===================================================== */
+
 app.listen(PORT, () => {
     console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
